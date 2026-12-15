@@ -13,15 +13,18 @@ select,button{font:inherit;font-size:15px;padding:7px 12px;border-radius:12px;bo
 #now{text-align:center;font-size:28px;height:40px;font-weight:bold}#hint{text-align:center;font-size:16px;height:22px;color:#ffd166}#pt{font-size:14px;font-weight:bold;color:#ffd166}
 canvas{display:block;width:100%;touch-action:none}
 #win{position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(20,33,61,.92);gap:18px}
-#wt{font-size:44px}#sc{font-size:28px}
+#wt{font-size:44px}#sc{font-size:20px;white-space:pre-line;text-align:center;line-height:1.5}
+.ov{position:fixed;left:0;top:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,33,61,.97);z-index:5;padding:20px;overflow:auto}
+.ov input{font-size:20px;padding:8px;border-radius:10px;border:0}.row{display:flex;gap:10px;align-items:center;font-size:20px}
 </style></head><body>
 <div id="bar"><h1>Plonk Piano</h1><select id="sg"></select>
 <button id="md">Mode: Wait for me</button><button id="lb">Labels: C D E</button>
 <label id="tl">Speed <input id="tp" type="range" min="30" max="120" value="60"></label>
-<button id="rs">Restart</button><button id="im">Import MIDI</button><input id="fi" type="file" accept=".mid,.midi,audio/midi" style="display:none"><span id="pt"></span><span id="st"></span></div>
+<button id="rs">Restart</button><button id="pl">Player</button><button id="sb">Scores</button><button id="im">Import MIDI</button><input id="fi" type="file" accept=".mid,.midi,audio/midi" style="display:none"><span id="pt"></span><span id="st"></span></div>
 <div id="now"></div><div id="hint"></div>
 <canvas id="c"></canvas>
 <div id="win"><div id="wt"></div><div id="sc"></div><button id="again" style="font-size:22px">Play again</button><button id="nx" style="font-size:22px;display:none">Next level</button></div>
+<div id="pov" class="ov"></div><div id="lbo" class="ov"></div>
 <script>
 var LO=48,HI=84,AB=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],
 CN=['Sa','Ri1','Ri2','Ga2','Ga3','Ma1','Ma2','Pa','Da1','Da2','Ni2','Ni3'];
@@ -53,10 +56,24 @@ var LES=[
 ["Level 5: Black keys","66:1 68:1 70:1 70:1 68:1 66:1","Find the group of THREE black keys."],
 ["Level 6: Sa Ri Ga Ma Pa","60:1 61:1 64:1 65:1 67:1 67:1 65:1 64:1 61:1 60:1","Carnatic names are on. Sa is C, Pa is G.",1],
 ["Level 7: Hot Cross Buns","64:1 62:1 60:2 64:1 62:1 60:2","Your first real tune. Only three notes!"],
-["Level 8: Twinkle starts","60:1 60:1 67:1 67:1 69:1 69:1 67:2","Jump from C up to G, then A."]
+["Level 8: Twinkle starts","60:1 60:1 67:1 67:1 69:1 69:1 67:2","Jump from C up to G, then A."],
+["Level 9: Big jumps","60:1 67:1 60:1 64:1 60:1 72:1 60:1 55:1 60:2","Leap between far keys. Eyes ahead!"],
+["Level 10: Skip a key","60:1 64:1 67:1 64:1 60:1 64:1 67:1 72:1 67:1 64:1 60:2","Every other white key: C E G."],
+["Level 11: Full C scale","60:.5 62:.5 64:.5 65:.5 67:.5 69:.5 71:.5 72:1 72:.5 71:.5 69:.5 67:.5 65:.5 64:.5 62:.5 60:1","Up and down. Keep it smooth and quick."],
+["Level 12: Black and white steps","60:1 61:1 62:1 63:1 64:1 65:1 66:1 67:2 66:1 65:1 64:1 63:1 62:1 61:1 60:2","Every key, white and black, no skipping."],
+["Level 13: Janta Varisai","60:.5 60:.5 61:.5 61:.5 64:.5 64:.5 65:.5 65:.5 67:.5 67:.5 68:.5 68:.5 71:.5 71:.5 72:1 72:.5 72:.5 71:.5 71:.5 68:.5 68:.5 67:.5 67:.5 65:.5 65:.5 64:.5 64:.5 61:.5 61:.5 60:1","Carnatic practice: play each swara twice.",1],
+["Level 14: Arpeggio ladder","60:.5 64:.5 67:.5 72:.5 67:.5 64:.5 60:.5 62:.5 65:.5 69:.5 74:.5 69:.5 65:.5 62:.5 60:1","Chord notes in a ladder. Fast fingers!"],
+["Level 15: Both ends","48:1 79:1 50:1 77:1 52:1 76:1 53:1 74:1 55:1 72:1","Low, then high, back and forth across the piano."],
+["Level 16: Memory run","64:1 60:1 67:1 62:1 65:1 69:1 60:1 71:1 64:1 72:1 67:1 65:1 62:1 60:2","A random trail. Find each glowing key."],
+["Level 17: Sharps and flats tune","60:1 61:1 60:1 63:1 62:1 66:1 67:1 70:1 69:1 68:1 67:2","Mix white and black keys."],
+["Level 18: Speed climb","60:.25 62:.25 64:.25 65:.25 67:.25 69:.25 71:.25 72:.25 74:.25 76:.25 77:.25 79:.25 81:.25 83:.25 84:1","Race up the whole keyboard!"],
+["Level 19: Boss: Ode to Joy","64:1 64:1 65:1 67:1 67:1 65:1 64:1 62:1 60:1 60:1 62:1 64:1 64:1.5 62:.5 62:2 64:1 64:1 65:1 67:1 67:1 65:1 64:1 62:1 60:1 60:1 62:1 64:1 62:1.5 60:.5 60:2 62:1 62:1 64:1 60:1 62:1 64:.5 65:.5 64:1 60:1 62:1 64:.5 65:.5 64:1 62:1 60:1 62:1 55:2","Boss level! Long and tricky. Stay calm."],
+["Level 20: Grand finale","60:.5 62:.5 64:.5 65:.5 67:.5 69:.5 71:.5 72:.5 72:.5 67:.5 64:.5 60:.5 61:.5 64:.5 65:.5 67:.5 68:.5 71:.5 72:1 79:.5 72:.5 67:.5 64:.5 60:2","Finale! Scale, jumps and Sa Ri Ga mixed.",1]
 ];
-var P={s:{},pts:0};try{var q0=JSON.parse(localStorage.getItem('plonkP'));if(q0&&q0.s)P=q0}catch(e){}
-function save(){try{localStorage.setItem('plonkP',JSON.stringify(P))}catch(e){}}
+var P={players:[],cur:'',st:{},tot:{},b:{}};
+try{var q0=JSON.parse(localStorage.getItem('plonkP2'));if(q0&&q0.players)P=q0}catch(e){}
+function save(){try{localStorage.setItem('plonkP2',JSON.stringify(P))}catch(e){}}
+function mySt(n){return (P.st[P.cur]||{})[n]||0}
 var SONGS={};
 LES.forEach(function(l){SONGS[l[0]]=parse(l[1])});
 for(var k in RAW)SONGS[k]=parse(RAW[k]);
@@ -94,9 +111,9 @@ function midiToSong(buf){
 }
 var c=document.getElementById('c'),x=c.getContext('2d'),sg=document.getElementById('sg'),win=document.getElementById('win'),
 now=document.getElementById('now'),st=document.getElementById('st'),tp=document.getElementById('tp'),tl=document.getElementById('tl');
-var dpr=window.devicePixelRatio||1,W,H,N,idx,g,t,hit,miss,done,mode='wait',lab=0,bpm=60,down={},wrongN=-1,wrongT=0,last=0,run=0,mist=0,nbad=false,IMP=[];
+var dpr=window.devicePixelRatio||1,W,H,N,idx,g,t,hit,miss,done,mode='wait',lab=0,bpm=60,down={},wrongN=-1,wrongT=0,last=0,run=0,mist=0,nbad=false,IMP=[],combo=0,bestC=0,first=0,presses=0,nt=0,rts=[];
 var pt=document.getElementById('pt'),hint=document.getElementById('hint');
-function stars(n){return P.s[n]||0}
+function stars(n){return mySt(n)}
 function buildMenu(){var cur=sg.value;sg.innerHTML='';
   var g1=document.createElement('optgroup');g1.label='Lessons';
   LES.forEach(function(l,i){var o=document.createElement('option'),lock=i>0&&!stars(LES[i-1][0]);
@@ -116,34 +133,58 @@ function nm(n){return lab?CN[n%12]:AB[n%12]}
 function resize(){var r=c.getBoundingClientRect().top;W=window.innerWidth;H=window.innerHeight-r;
   c.width=W*dpr;c.height=H*dpr;c.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0)}
 function lesIdx(){for(var i=0;i<LES.length;i++)if(LES[i][0]===sg.value)return i;return -1}
-function showPts(){pt.textContent='Points: '+(P.pts+run)}
+function showPts(){pt.textContent=(P.cur?P.cur+': ':'')+run+' pts'+(combo>1?'  Combo x'+combo:'')}
+function addPts(b,ft,rt){if(ft){combo++;if(combo>bestC)bestC=combo;first++;if(rt)rts.push(rt)}else combo=0;
+  run+=Math.round(b*(1+Math.min(2,Math.floor(combo/5)*.25)));showPts()}
+function el(tag,txt,fn){var e=document.createElement(tag);if(txt)e.textContent=txt;if(fn)e.onclick=fn;return e}
+function setPlayerBtn(){document.getElementById('pl').textContent='Player: '+(P.cur||'choose')}
+function pick(n){P.cur=n;save();document.getElementById('pov').style.display='none';setPlayerBtn();buildMenu();start()}
+function showPlayers(){var o=document.getElementById('pov');o.innerHTML='';o.appendChild(el('div','Who is playing?')).style.fontSize='34px';
+  P.players.forEach(function(n){var r=el('div');r.className='row';r.appendChild(el('button','Play as '+n,function(){pick(n)}));
+    r.appendChild(el('span',(P.tot[n]||0)+' total points'));o.appendChild(r)});
+  var inp=document.createElement('input');inp.placeholder='New player name';inp.maxLength=14;o.appendChild(inp);
+  o.appendChild(el('button','Add player',function(){var n=inp.value.trim();if(!n)return;if(P.players.indexOf(n)<0)P.players.push(n);pick(n)}));
+  if(P.cur)o.appendChild(el('button','Close',function(){o.style.display='none'}));
+  o.style.display='flex'}
+function boardKey(){return sg.value+(mode==='play'?' [Play along]':'')}
+function boardRows(k){var b=P.b[k]||{};return Object.keys(b).map(function(n){return [n,b[n]]}).sort(function(a,c){return c[1]-a[1]})}
+function showBoard(){var o=document.getElementById('lbo');o.innerHTML='';var k=boardKey(),rows=boardRows(k);
+  o.appendChild(el('div','Room: '+k)).style.fontSize='26px';
+  if(!rows.length)o.appendChild(el('div','No scores yet. Be the first!'));
+  rows.slice(0,10).forEach(function(r,i){var d=el('div',(i===0?'👑 ':(i+1)+'. ')+r[0]+'   '+r[1]);d.style.fontSize='24px';o.appendChild(d)});
+  o.appendChild(el('button','Close',function(){o.style.display='none'}));o.style.display='flex'}
 function setLab(v){lab=v;document.getElementById('lb').textContent=lab?'Labels: Sa Ri Ga':'Labels: C D E'}
 function setMode(m){mode=m;document.getElementById('md').textContent=mode==='wait'?'Mode: Wait for me':'Mode: Play along';
   tl.style.display=mode==='play'?'inline':'none';resize()}
 function start(){var li=lesIdx();
   if(li>=0){if(mode!=='wait')setMode('wait');setLab(LES[li][3]?1:0)}
-  N=SONGS[sg.value];idx=0;g=0;t=-2;hit=[];miss=[];done=false;run=0;mist=0;nbad=false;win.style.display='none';
-  hint.textContent=li>=0?LES[li][2]:'';showPts()}
+  N=SONGS[sg.value];idx=0;g=0;t=-2;hit=[];miss=[];done=false;run=0;mist=0;nbad=false;combo=0;bestC=0;first=0;presses=0;nt=Date.now();rts=[];win.style.display='none';
+  hint.textContent=li>=0?LES[li][2]:'';var br=boardRows(boardKey());
+  if(br.length)hint.textContent+=(hint.textContent?'   |   ':'')+'Top scorer: '+br[0][0]+' '+br[0][1];showPts()}
 function bad(n){wrongN=n;wrongT=Date.now()}
-function finish(){done=true;var h=hit.filter(Boolean).length,r=h/N.length,wt=document.getElementById('wt'),
-  sc=document.getElementById('sc'),nx=document.getElementById('nx'),li=lesIdx();
-  nx.style.display='none';
-  if(mode==='wait'){var s=mist===0?3:mist<=2?2:1;if(s===3)run+=20;
-    wt.textContent=(s===3?'Perfect! ':'Great job! ')+'★'.repeat(s);
-    sc.textContent='+'+run+' points';
-    P.pts+=run;run=0;showPts();
-    if(!P.s[sg.value]||P.s[sg.value]<s)P.s[sg.value]=s;save();
-    if(li>=0&&li<LES.length-1)nx.style.display='inline-block';
-  }else{
-    wt.textContent=r>=.9?'Superstar!':r>=.6?'Nice playing!':'Good try!';
-    sc.textContent=h+' of '+N.length+' notes'}
+function finish(){done=true;var wt=document.getElementById('wt'),sc=document.getElementById('sc'),nx=document.getElementById('nx'),li=lesIdx(),
+  nn=N.length,h=hit.filter(Boolean).length,acc=(mode==='wait'?first:h)/nn,eff=mode==='wait'?nn/Math.max(nn,presses):acc,
+  s=acc>=.95?3:acc>=.7?2:1,bonus=Math.round(300*eff*eff),total=run+bonus,bk=boardKey(),
+  avg=rts.length?Math.round(rts.reduce(function(a,b){return a+b},0)/rts.length/100)/10:0,msg='';
+  wt.textContent=(s===3?'Perfect! ':'Great job! ')+'★'.repeat(s);
+  if(P.cur){var b=P.b[bk]=P.b[bk]||{},old=b[P.cur]||0;if(total>old)b[P.cur]=total;
+    P.tot[P.cur]=(P.tot[P.cur]||0)+total;var ps=P.st[P.cur]=P.st[P.cur]||{};if((ps[sg.value]||0)<s)ps[sg.value]=s;save();
+    msg=total>old?(old?'New personal best!':'First score!'):'Your best: '+old}
+  var rows=boardRows(bk);
+  sc.textContent=(P.cur||'Player')+': '+total+' points\nNotes '+run+'  +  efficiency bonus '+bonus+
+    '\nEfficiency '+Math.round(eff*100)+'%   Best combo '+bestC+(avg?'   Avg speed '+avg+'s':'')+
+    '\n'+msg+(rows.length?'\nTop scorer: '+rows[0][0]+' '+rows[0][1]:'');
+  run=0;showPts();
+  nx.style.display=(li>=0&&li<LES.length-1)?'inline-block':'none';
   setTimeout(function(){buildMenu();win.style.display='flex'},500)}
-function press(n){down[n]=1;if(done)return;
+function press(n){down[n]=1;if(done)return;presses++;
   if(mode==='wait'){
-    if(n===N[idx].n){run+=nbad?5:10;nbad=false;var p=N[idx].s;idx++;showPts();if(idx>=N.length)finish();else g=N[idx].s-p}else{bad(n);nbad=true;mist++}
+    if(n===N[idx].n){var rt=Date.now()-nt;addPts(nbad?50:100+Math.round(50*Math.max(0,Math.min(1,1-(rt-300)/2700))),!nbad,rt);nbad=false;nt=Date.now();
+      var p=N[idx].s;idx++;if(idx>=N.length)finish();else g=N[idx].s-p}
+    else{bad(n);nbad=true;mist++;combo=0;run=Math.max(0,run-20);showPts()}
   }else{
     var f=-1;for(var i=0;i<N.length;i++)if(N[i].n===n&&!hit[i]&&!miss[i]&&Math.abs(N[i].s-t)<=.6){f=i;break}
-    if(f>=0)hit[f]=1;else bad(n)
+    if(f>=0){hit[f]=1;var er=Math.abs(N[f].s-t);addPts(er<.15?100:er<.35?70:40,true,0)}else{bad(n);combo=0;run=Math.max(0,run-20);showPts()}
   }}
 function release(n){delete down[n]}
 function onMsg(e){var d=e.data,s=d[0]&240;
@@ -163,7 +204,7 @@ function draw(ts){
   var ww=W/wc,bw=ww*.6,kh=Math.min(190,H*.3),ky=H-kh,ppb=ky/6,flash=Date.now()-wrongT<250,tg={},i,n,px,b,h,w,bl;
   if(mode==='wait'){g=Math.max(0,g-dt*5)}
   else if(!done){t+=dt*bpm/60;
-    for(i=0;i<N.length;i++)if(!hit[i]&&!miss[i]&&t>N[i].s+.6)miss[i]=1;
+    for(i=0;i<N.length;i++)if(!hit[i]&&!miss[i]&&t>N[i].s+.6){miss[i]=1;combo=0;showPts()}
     var e=N[N.length-1];if(t>e.s+e.d+1)finish()}
   x.clearRect(0,0,W,H);
   x.save();x.beginPath();x.rect(0,0,W,ky);x.clip();
@@ -201,6 +242,7 @@ c.addEventListener('pointerdown',function(ev){var n=noteAt(ev);if(n>=0){press(n)
 document.getElementById('md').onclick=function(){setMode(mode==='wait'?'play':'wait');start()};
 document.getElementById('lb').onclick=function(){setLab(1-lab)};
 tp.oninput=function(){bpm=+tp.value};
+document.getElementById('pl').onclick=showPlayers;document.getElementById('sb').onclick=showBoard;
 document.getElementById('rs').onclick=start;document.getElementById('again').onclick=start;sg.onchange=start;
 document.getElementById('nx').onclick=function(){var i=lesIdx();if(i>=0&&i<LES.length-1){sg.value=LES[i+1][0];start()}};
 document.getElementById('im').onclick=function(){document.getElementById('fi').click()};
@@ -209,5 +251,5 @@ document.getElementById('fi').onchange=function(){var f=this.files[0];if(!f)retu
     if(IMP.indexOf(nm)<0)IMP.push(nm);buildMenu();sg.value=nm;start()}catch(e){alert('Could not read that MIDI file: '+e)}};
   r.readAsArrayBuffer(f);this.value=''};
 window.addEventListener('resize',resize);
-resize();start();requestAnimationFrame(draw);
+setPlayerBtn();resize();start();requestAnimationFrame(draw);if(!P.players.length)showPlayers();
 </script></body></html>
