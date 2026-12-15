@@ -10,7 +10,7 @@ h1{font-size:21px;margin:0 6px 0 0}
 select,button{font:inherit;font-size:15px;padding:7px 12px;border-radius:12px;border:0;background:#fca311;color:#14213d;font-weight:bold}
 #tl{font-size:14px;display:none}
 #st{font-size:13px;margin-left:auto}
-#now{text-align:center;font-size:28px;height:40px;font-weight:bold}
+#now{text-align:center;font-size:28px;height:40px;font-weight:bold}#hint{text-align:center;font-size:16px;height:22px;color:#ffd166}#pt{font-size:14px;font-weight:bold;color:#ffd166}
 canvas{display:block;width:100%;touch-action:none}
 #win{position:fixed;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(20,33,61,.92);gap:18px}
 #wt{font-size:44px}#sc{font-size:28px}
@@ -18,10 +18,10 @@ canvas{display:block;width:100%;touch-action:none}
 <div id="bar"><h1>Plonk Piano</h1><select id="sg"></select>
 <button id="md">Mode: Wait for me</button><button id="lb">Labels: C D E</button>
 <label id="tl">Speed <input id="tp" type="range" min="30" max="120" value="60"></label>
-<button id="rs">Restart</button><span id="st"></span></div>
-<div id="now"></div>
+<button id="rs">Restart</button><button id="im">Import MIDI</button><input id="fi" type="file" accept=".mid,.midi,audio/midi" style="display:none"><span id="pt"></span><span id="st"></span></div>
+<div id="now"></div><div id="hint"></div>
 <canvas id="c"></canvas>
-<div id="win"><div id="wt"></div><div id="sc"></div><button id="again" style="font-size:22px">Play again</button></div>
+<div id="win"><div id="wt"></div><div id="sc"></div><button id="again" style="font-size:22px">Play again</button><button id="nx" style="font-size:22px;display:none">Next level</button></div>
 <script>
 var LO=48,HI=84,AB=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],
 CN=['Sa','Ri1','Ri2','Ga2','Ga3','Ma1','Ma2','Pa','Da1','Da2','Ni2','Ni3'];
@@ -34,29 +34,113 @@ var RAW={
 "Jingle Bells":"64:1 64:1 64:2 64:1 64:1 64:2 64:1 67:1 60:1.5 62:.5 64:4 65:1 65:1 65:1.5 65:.5 65:1 64:1 64:1 64:.5 64:.5 64:1 62:1 62:1 64:1 62:2 67:2",
 "Happy Birthday":"60:.75 60:.25 62:1 60:1 65:1 64:2 60:.75 60:.25 62:1 60:1 67:1 65:2 60:.75 60:.25 72:1 69:1 65:1 64:1 62:1 70:.75 70:.25 69:1 65:1 67:1 65:2",
 "Carnatic: Sa Ri Ga Ma Pa Da Ni Sa":"60:1 61:1 64:1 65:1 67:1 68:1 71:1 72:2 72:1 71:1 68:1 67:1 65:1 64:1 61:1 60:2",
-"Long and short notes":"60:1 60:2 60:4 62:1 62:2 62:4 64:.5 64:.5 64:1 64:2 60:4"
+"Long and short notes":"60:1 60:2 60:4 62:1 62:2 62:4 64:.5 64:.5 64:1 64:2 60:4",
+"Row Row Row Your Boat":"60:1 60:1 60:.75 62:.25 64:1 64:.75 62:.25 64:.75 65:.25 67:2 72:.5 72:.5 72:.5 67:.5 67:.5 67:.5 64:.5 64:.5 64:.5 60:.5 60:.5 60:.5 67:.75 65:.25 64:.75 62:.25 60:2",
+"London Bridge":"67:1.5 69:.5 67:1 65:1 64:1 65:1 67:2 62:1 64:1 65:2 64:1 65:1 67:2 67:1.5 69:.5 67:1 65:1 64:1 65:1 67:1 62:1 67:1 64:1 60:2",
+"Old MacDonald":"67:1 67:1 67:1 62:1 64:1 64:1 62:2 71:1 71:1 69:1 69:1 67:2",
+"Frere Jacques":"60:1 62:1 64:1 60:1 60:1 62:1 64:1 60:1 64:1 65:1 67:2 64:1 65:1 67:2",
+"Au Clair de la Lune":"60:1 60:1 60:1 62:1 64:2 62:2 60:1 64:1 62:1 62:1 60:4",
+"When the Saints":"60:1 64:1 65:1 67:2 60:1 64:1 65:1 67:2 60:1 64:1 65:1 67:1 64:1 60:1 64:1 62:3",
+"Lightly Row":"67:1 64:1 64:2 65:1 62:1 62:2 60:1 62:1 64:1 65:1 67:1 67:1 67:2"
 };
+function parse(str){var a=[],s=0;str.split(' ').forEach(function(p){var q=p.split(':'),d=parseFloat(q[1]);a.push({n:+q[0],s:s,d:d});s+=d});return a}
+// lessons: name, notes, hint, carnatic labels (1 = on)
+var LES=[
+["Level 1: Find Middle C","60:1 60:1 60:1 60:1 60:1","Find the white key just left of the TWO black keys, near the middle."],
+["Level 2: Low, middle, high C","48:1 60:1 72:1 60:1 48:1 72:1","Every C sits left of a pair of black keys. Find all three."],
+["Level 3: C D E","60:1 62:1 64:1 64:1 62:1 60:1","Walk up three white keys, then back down."],
+["Level 4: Five finger walk","60:1 62:1 64:1 65:1 67:1 67:1 65:1 64:1 62:1 60:1","One finger on each key, C up to G."],
+["Level 5: Black keys","66:1 68:1 70:1 70:1 68:1 66:1","Find the group of THREE black keys."],
+["Level 6: Sa Ri Ga Ma Pa","60:1 61:1 64:1 65:1 67:1 67:1 65:1 64:1 61:1 60:1","Carnatic names are on. Sa is C, Pa is G.",1],
+["Level 7: Hot Cross Buns","64:1 62:1 60:2 64:1 62:1 60:2","Your first real tune. Only three notes!"],
+["Level 8: Twinkle starts","60:1 60:1 67:1 67:1 69:1 69:1 67:2","Jump from C up to G, then A."]
+];
+var P={s:{},pts:0};try{var q0=JSON.parse(localStorage.getItem('plonkP'));if(q0&&q0.s)P=q0}catch(e){}
+function save(){try{localStorage.setItem('plonkP',JSON.stringify(P))}catch(e){}}
 var SONGS={};
-for(var k in RAW){var a=[],s=0;RAW[k].split(' ').forEach(function(p){var q=p.split(':'),d=parseFloat(q[1]);a.push({n:+q[0],s:s,d:d});s+=d});SONGS[k]=a}
+LES.forEach(function(l){SONGS[l[0]]=parse(l[1])});
+for(var k in RAW)SONGS[k]=parse(RAW[k]);
+function midiToSong(buf){
+  var v=new DataView(buf),p=0;
+  function u32(){var r=v.getUint32(p);p+=4;return r}
+  function u16(){var r=v.getUint16(p);p+=2;return r}
+  function vlq(){var r=0,b;do{b=v.getUint8(p++);r=(r*128)+(b&127)}while(b&128);return r}
+  if(u32()!==0x4d546864)throw 'not a MIDI file';
+  u32();u16();var nt=u16(),div=u16(),tracks=[];
+  if(div&0x8000)throw 'unsupported timing';
+  for(var t=0;t<nt&&p<v.byteLength;t++){
+    if(u32()!==0x4d54726b)break;
+    var len=u32(),end=p+len,tick=0,rs=0,open={},notes=[];
+    while(p<end){
+      tick+=vlq();var s=v.getUint8(p);
+      if(s<128)s=rs;else{p++;if(s<240)rs=s}
+      if(s===255){p++;var l=vlq();p+=l}
+      else if(s===240||s===247){var l2=vlq();p+=l2}
+      else{var ty=s&240,ch=s&15,a=v.getUint8(p++),b=(ty===192||ty===208)?0:v.getUint8(p++),key=ch+':'+a;
+        if(ty===144&&b>0){open[key]=tick}
+        else if(ty===128||(ty===144&&b===0)){if(open[key]!==undefined&&ch!==9)notes.push({n:a,t:open[key],e:tick});delete open[key]}}
+    }
+    p=end;if(notes.length>=8)tracks.push(notes);
+  }
+  if(!tracks.length)throw 'no notes found';
+  var best=null,bm=-1;
+  tracks.forEach(function(tr){var m=tr.reduce(function(x,o){return x+o.n},0)/tr.length;if(m>bm){bm=m;best=tr}});
+  best.sort(function(x,y){return x.t-y.t||y.n-x.n});
+  var out=[],lt=-1,q=function(z){return Math.round(z*4)/4};
+  best.forEach(function(o){if(o.t===lt||out.length>=300)return;lt=o.t;var n=o.n;while(n<LO)n+=12;while(n>HI)n-=12;
+    out.push({n:n,s:q(o.t/div),d:Math.max(.25,q((o.e-o.t)/div))})});
+  var z=out[0].s;out.forEach(function(o){o.s-=z});
+  return out;
+}
 var c=document.getElementById('c'),x=c.getContext('2d'),sg=document.getElementById('sg'),win=document.getElementById('win'),
 now=document.getElementById('now'),st=document.getElementById('st'),tp=document.getElementById('tp'),tl=document.getElementById('tl');
-var dpr=window.devicePixelRatio||1,W,H,N,idx,g,t,hit,miss,done,mode='wait',lab=0,bpm=60,down={},wrongN=-1,wrongT=0,last=0;
-for(k in SONGS){var o=document.createElement('option');o.textContent=k;sg.appendChild(o)}
+var dpr=window.devicePixelRatio||1,W,H,N,idx,g,t,hit,miss,done,mode='wait',lab=0,bpm=60,down={},wrongN=-1,wrongT=0,last=0,run=0,mist=0,nbad=false,IMP=[];
+var pt=document.getElementById('pt'),hint=document.getElementById('hint');
+function stars(n){return P.s[n]||0}
+function buildMenu(){var cur=sg.value;sg.innerHTML='';
+  var g1=document.createElement('optgroup');g1.label='Lessons';
+  LES.forEach(function(l,i){var o=document.createElement('option'),lock=i>0&&!stars(LES[i-1][0]);
+    o.value=l[0];o.disabled=lock;o.textContent=(lock?'(locked) ':'')+l[0]+(stars(l[0])?'  '+'★'.repeat(stars(l[0])):'');g1.appendChild(o)});
+  sg.appendChild(g1);
+  var g2=document.createElement('optgroup');g2.label='Songs';
+  for(var k in RAW){var o=document.createElement('option');o.value=o.textContent=k;g2.appendChild(o)}
+  sg.appendChild(g2);
+  if(IMP.length){var g3=document.createElement('optgroup');g3.label='Imported';
+    IMP.forEach(function(k){var o=document.createElement('option');o.value=o.textContent=k;g3.appendChild(o)});sg.appendChild(g3)}
+  if(cur)sg.value=cur}
+buildMenu();
 function blk(n){return [1,3,6,8,10].indexOf(n%12)>=0}
 var wc=0;for(var n=LO;n<=HI;n++)if(!blk(n))wc++;
 function wIdx(n){var k=0;for(var i=LO;i<n;i++)if(!blk(i))k++;return k}
 function nm(n){return lab?CN[n%12]:AB[n%12]}
 function resize(){var r=c.getBoundingClientRect().top;W=window.innerWidth;H=window.innerHeight-r;
   c.width=W*dpr;c.height=H*dpr;c.style.height=H+'px';x.setTransform(dpr,0,0,dpr,0,0)}
-function start(){N=SONGS[sg.value];idx=0;g=0;t=-2;hit=[];miss=[];done=false;win.style.display='none'}
+function lesIdx(){for(var i=0;i<LES.length;i++)if(LES[i][0]===sg.value)return i;return -1}
+function showPts(){pt.textContent='Points: '+(P.pts+run)}
+function setLab(v){lab=v;document.getElementById('lb').textContent=lab?'Labels: Sa Ri Ga':'Labels: C D E'}
+function setMode(m){mode=m;document.getElementById('md').textContent=mode==='wait'?'Mode: Wait for me':'Mode: Play along';
+  tl.style.display=mode==='play'?'inline':'none';resize()}
+function start(){var li=lesIdx();
+  if(li>=0){if(mode!=='wait')setMode('wait');setLab(LES[li][3]?1:0)}
+  N=SONGS[sg.value];idx=0;g=0;t=-2;hit=[];miss=[];done=false;run=0;mist=0;nbad=false;win.style.display='none';
+  hint.textContent=li>=0?LES[li][2]:'';showPts()}
 function bad(n){wrongN=n;wrongT=Date.now()}
-function finish(){done=true;var h=hit.filter(Boolean).length,r=h/N.length;
-  document.getElementById('wt').textContent=mode==='wait'?'Great job!':(r>=.9?'Superstar!':r>=.6?'Nice playing!':'Good try!');
-  document.getElementById('sc').textContent=mode==='wait'?'':h+' of '+N.length+' notes';
-  setTimeout(function(){win.style.display='flex'},500)}
+function finish(){done=true;var h=hit.filter(Boolean).length,r=h/N.length,wt=document.getElementById('wt'),
+  sc=document.getElementById('sc'),nx=document.getElementById('nx'),li=lesIdx();
+  nx.style.display='none';
+  if(mode==='wait'){var s=mist===0?3:mist<=2?2:1;if(s===3)run+=20;
+    wt.textContent=(s===3?'Perfect! ':'Great job! ')+'★'.repeat(s);
+    sc.textContent='+'+run+' points';
+    P.pts+=run;run=0;showPts();
+    if(!P.s[sg.value]||P.s[sg.value]<s)P.s[sg.value]=s;save();
+    if(li>=0&&li<LES.length-1)nx.style.display='inline-block';
+  }else{
+    wt.textContent=r>=.9?'Superstar!':r>=.6?'Nice playing!':'Good try!';
+    sc.textContent=h+' of '+N.length+' notes'}
+  setTimeout(function(){buildMenu();win.style.display='flex'},500)}
 function press(n){down[n]=1;if(done)return;
   if(mode==='wait'){
-    if(n===N[idx].n){var p=N[idx].s;idx++;if(idx>=N.length)finish();else g=N[idx].s-p}else bad(n)
+    if(n===N[idx].n){run+=nbad?5:10;nbad=false;var p=N[idx].s;idx++;showPts();if(idx>=N.length)finish();else g=N[idx].s-p}else{bad(n);nbad=true;mist++}
   }else{
     var f=-1;for(var i=0;i<N.length;i++)if(N[i].n===n&&!hit[i]&&!miss[i]&&Math.abs(N[i].s-t)<=.6){f=i;break}
     if(f>=0)hit[f]=1;else bad(n)
@@ -114,11 +198,16 @@ function noteAt(ev){var r=c.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.c
   for(n=LO;n<=HI;n++)if(!blk(n)){l=wIdx(n)*ww;if(px>=l&&px<l+ww)return n}
   return -1}
 c.addEventListener('pointerdown',function(ev){var n=noteAt(ev);if(n>=0){press(n);setTimeout(function(){release(n)},200)}});
-document.getElementById('md').onclick=function(){mode=mode==='wait'?'play':'wait';
-  this.textContent=mode==='wait'?'Mode: Wait for me':'Mode: Play along';tl.style.display=mode==='play'?'inline':'none';resize();start()};
-document.getElementById('lb').onclick=function(){lab=1-lab;this.textContent=lab?'Labels: Sa Ri Ga':'Labels: C D E'};
+document.getElementById('md').onclick=function(){setMode(mode==='wait'?'play':'wait');start()};
+document.getElementById('lb').onclick=function(){setLab(1-lab)};
 tp.oninput=function(){bpm=+tp.value};
 document.getElementById('rs').onclick=start;document.getElementById('again').onclick=start;sg.onchange=start;
+document.getElementById('nx').onclick=function(){var i=lesIdx();if(i>=0&&i<LES.length-1){sg.value=LES[i+1][0];start()}};
+document.getElementById('im').onclick=function(){document.getElementById('fi').click()};
+document.getElementById('fi').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var nm='Imported: '+f.name.replace(/\.midi?$/i,'');SONGS[nm]=midiToSong(r.result);
+    if(IMP.indexOf(nm)<0)IMP.push(nm);buildMenu();sg.value=nm;start()}catch(e){alert('Could not read that MIDI file: '+e)}};
+  r.readAsArrayBuffer(f);this.value=''};
 window.addEventListener('resize',resize);
 resize();start();requestAnimationFrame(draw);
 </script></body></html>
